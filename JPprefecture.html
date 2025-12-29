@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light dark">
+    
+    <title>43 Prefectures </title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 1. 기본값 (라이트 모드) */
+        :root {
+            --primary: #0984e3;
+            --correct: #00b894;
+            --incorrect: #d63031;
+            --font-main: 'Noto Sans KR', sans-serif;
+            
+            --bg-color: #f1f3f6;
+            --header-bg: #ffffff;
+            --card-bg: #ffffff;
+            --text-main: #2d3436;
+            --text-sub: #636e72;
+            --light-gray: #dfe6e9;
+            --drag-bg: #ffffff;
+            --region-header: #2d3436;
+
+            color-scheme: light dark;
+        }
+
+        /* 2. 시스템 다크 모드 감지 시 자동 적용 */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #1a1c1e;
+                --header-bg: #212426;
+                --card-bg: #2d3135;
+                --text-main: #e2e2e2;
+                --text-sub: #a0a0a0;
+                --light-gray: #3d4246;
+                --drag-bg: #3d4246;
+                --region-header: #121212;
+            }
+        }
+
+        html, body { 
+            height: 100%; height: -webkit-fill-available;
+            margin: 0; padding: 0; font-family: var(--font-main);
+            background-color: var(--bg-color); color: var(--text-main);
+            overflow: hidden;
+        }
+
+        header { 
+            height: 50px; padding: 0 30px; background: var(--header-bg); 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; 
+            justify-content: flex-start; align-items: center; z-index: 100;
+            position: relative; flex-shrink: 0;
+        }
+        header h1 { font-size: 1.1rem; margin: 0; font-weight: 700; }
+
+        /* --- PC 레이아웃 --- */
+        #pc-wrap { 
+            display: none; height: calc(100% - 50px); 
+            grid-template-columns: 280px 1fr; gap: 15px; padding: 15px; box-sizing: border-box;
+        }
+        
+        #prefectures-container { 
+            width: 280px; height: 100%; background: var(--card-bg); border: 1px solid var(--light-gray); 
+            border-radius: 15px; padding: 15px; display: grid; grid-template-columns: 1fr 1fr;
+            grid-auto-rows: min-content; gap: 8px; overflow-y: auto; box-sizing: border-box;
+        }
+        
+        .main-dashboard { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 12px; height: 100%; min-height: 0; }
+        .card { background: var(--card-bg); border-radius: 15px; padding: 12px; border: 1px solid var(--light-gray); display: flex; flex-direction: column; gap: 8px; overflow: hidden; height: 100%; box-sizing: border-box; }
+        .region { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: min-content; gap: 6px; align-content: start; }
+        .region h3 { grid-column: span 2; margin: 0 0 5px 0; padding: 8px; font-size: 0.9rem; text-align: center; background: var(--region-header); color: #fff; border-radius: 8px; position: sticky; top: 0; z-index: 5; }
+        .control-card { background: var(--region-header); color: #fff; justify-content: center; align-items: center; text-align: center; }
+        .score-display { font-size: 1.8rem; font-weight: 700; }
+        .btn { padding: 12px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.95rem; font-family: inherit; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-secondary { background: rgba(255,255,255,0.05); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+        .draggable { padding: 10px 5px; background: var(--drag-bg); border: 1px solid var(--light-gray); border-radius: 6px; text-align: center; font-size: 0.85rem; color: var(--text-main); cursor: grab; }
+
+        /* --- 모바일 레이아웃 --- */
+        #mobile-wrap { 
+            display: none; flex-direction: column; height: calc(100% - 50px);
+            justify-content: center; align-items: center; padding: 10px; box-sizing: border-box;
+        }
+        .quiz-card { width: 100%; max-width: 360px; background: var(--card-bg); padding: 25px 20px; border-radius: 20px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); text-align: center; }
+        .progress-bar { width: 100%; height: 6px; background: var(--light-gray); border-radius: 5px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: 0.3s; }
+        .q-name { font-size: 2.2rem; font-weight: 700; margin: 20px 0; color: var(--text-main); }
+        .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .opt-btn { padding: 15px 5px; border-radius: 12px; border: 1px solid var(--light-gray); background: var(--card-bg); color: var(--text-main); font-weight: 700; font-size: 1rem; cursor: pointer; }
+        .opt-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        #mobile-result { width: 100%; max-width: 360px; display: none; background: var(--card-bg); padding: 25px; border-radius: 20px; height: 80vh; flex-direction: column; box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+        .report-area { overflow-y: auto; flex: 1; margin: 15px 0; border-top: 1px solid var(--light-gray); padding-top: 10px; }
+        .report-row { display: flex; flex-direction: column; padding: 10px; border-bottom: 1px solid var(--light-gray); gap: 5px; font-size: 0.9rem; }
+        .res-badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 5px; font-weight: 700; display: inline-block; margin-left: 8px;}
+        .res-badge.correct { background: rgba(46, 204, 113, 0.2); color: var(--correct); }
+        .res-badge.incorrect { background: rgba(231, 76, 60, 0.2); color: var(--incorrect); }
+        .text-green { color: var(--correct); font-weight: 700; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--light-gray); border-radius: 10px; }
+
+        @media (max-width: 768px) { 
+            body { overflow: hidden; }
+            #pc-wrap { display: none !important; } 
+            #mobile-wrap { display: flex !important; } 
+            header { justify-content: center; } /* 모바일에서는 가로 중앙 유지 */
+        }
+        @media (min-width: 769px) { #pc-wrap { display: grid !important; } #mobile-wrap { display: none !important; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>43 Prefectures</h1>
+    </header>
+
+    <div id="pc-wrap">
+        <div id="prefectures-container" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+        <div class="main-dashboard">
+            <div class="card"><div class="region" id="도호쿠" ondrop="drop(event)" ondragover="allowDrop(event)"><h3>도호쿠</h3></div></div>
+            <div class="card"><div class="region" id="간토" ondrop="drop(event)" ondragover="allowDrop(event)"><h3>간토</h3></div></div>
+            <div class="card"><div class="region" id="주부" ondrop="drop(event)" ondragover="allowDrop(event)"><h3>주부</h3></div></div>
+            <div class="card"><div class="region" id="긴키" ondrop="drop(event)" ondragover="allowDrop(event)"><h3>긴키</h3></div></div>
+            <div class="card"><div class="region" id="주고쿠" ondrop="drop(event)" ondragover="allowDrop(event)"><h3>주고쿠</h3></div></div>
+            <div class="card"><div class="region" id="시코쿠" ondrop="drop(event)" ondragover="allowDrop(event)"><h3>시코쿠</h3></div></div>
+            <div class="card"><div class="region" id="규슈" ondrop="drop(event)" ondragover="allowDrop(event)"><h3>규슈</h3></div></div>
+            <div class="card control-card">
+                <div><div class="score-display" id="pc-score">0 / 43</div><div style="font-size:0.8rem; opacity:0.7;">SCORE</div></div>
+                <div class="btn-group" style="display:flex; flex-direction:column; gap:5px; width:80%; margin-top:10px;">
+                    <button class="btn btn-primary" onclick="checkAnswersPC()">채점</button>
+                    <button class="btn btn-secondary" onclick="resetGame()">초기화</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mobile-wrap">
+        <div class="quiz-card" id="quiz-ui">
+            <div class="progress-bar"><div class="progress-fill" id="m-bar"></div></div>
+            <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <button onclick="moveQuestion(-1)" style="border:none; background:none; font-size:1.8rem; color:var(--primary); cursor:pointer;">←</button>
+                <span id="m-count" style="font-weight:700; font-size:1rem;">1 / 43</span>
+                <button onclick="moveQuestion(1)" style="border:none; background:none; font-size:1.8rem; color:var(--primary); cursor:pointer;">→</button>
+            </div>
+            <div class="q-name" id="m-q">현 이름</div>
+            <div class="opt-grid" id="m-opts"></div>
+            <div style="display:flex; gap:10px; margin-top:25px;">
+                <button class="btn btn-primary" style="flex:1.5;" onclick="showMobileResult()">결과 확인</button>
+                <button class="btn btn-secondary" style="flex:1; color:var(--text-sub); border-color:var(--light-gray);" onclick="resetGame()">초기화</button>
+            </div>
+        </div>
+        <div id="mobile-result">
+            <h2 id="final-res-title" style="margin:0; font-size:1.3rem; text-align:center;">학습 결과</h2>
+            <div class="report-area" id="m-report"></div>
+            <button class="btn btn-primary" style="width:100%;" onclick="resetGame()">다시 도전</button>
+        </div>
+    </div>
+
+    <script>
+        const data = {
+            "도호쿠": ["아오모리", "이와테", "미야기", "아키타", "후쿠시마", "야마가타"],
+            "간토": ["이바라키", "도치기", "군마", "사이타마", "치바", "가나가와"],
+            "주부": ["니가타", "도야마", "이시카와", "후쿠이", "야마나시", "나가노", "기후", "시즈오카", "아이치"],
+            "긴키": ["미에", "시가", "효고", "나라", "와카야마"],
+            "주고쿠": ["돗토리", "시마네", "오카야마", "히로시마", "야마구치"],
+            "시코쿠": ["도쿠시마", "가가와", "에히메", "고치"],
+            "규슈": ["후쿠오카", "사가", "나가사키", "구마모토", "오이타", "미야자키", "가고시마", "오키나와"]
+        };
+
+        const regions = Object.keys(data);
+        let items = []; let curIdx = 0;
+
+        function init() {
+            items = [];
+            for (const r in data) data[r].forEach(n => items.push({ n, r, sel: null }));
+            items.sort(() => Math.random() - 0.5);
+            curIdx = 0;
+            setupPC();
+            renderM();
+            document.getElementById("quiz-ui").style.display = "block";
+            document.getElementById("mobile-result").style.display = "none";
+        }
+
+        function setupPC() {
+            const pool = document.getElementById("prefectures-container");
+            if(!pool) return;
+            pool.innerHTML = "";
+            document.querySelectorAll(".region").forEach(el => {
+                const h3 = el.querySelector("h3");
+                el.innerHTML = ""; el.appendChild(h3);
+            });
+            items.forEach((p, i) => {
+                const d = document.createElement("div");
+                d.className = "draggable"; d.innerText = p.n; d.draggable = true;
+                d.id = "p"+i; d.dataset.r = p.r;
+                d.ondragstart = e => e.dataTransfer.setData("text", e.target.id);
+                pool.appendChild(d);
+            });
+            document.getElementById("pc-score").innerText = "0 / 43";
+        }
+
+        function renderM() {
+            const qTxt = document.getElementById("m-q");
+            if(!qTxt) return;
+            const p = items[curIdx];
+            document.getElementById("m-count").innerText = `${curIdx + 1} / 43`;
+            document.getElementById("m-bar").style.width = `${((curIdx+1)/43)*100}%`;
+            qTxt.innerText = p.n;
+            const opts = document.getElementById("m-opts");
+            opts.innerHTML = "";
+            regions.forEach(r => {
+                const b = document.createElement("button");
+                b.className = "opt-btn" + (p.sel === r ? " active" : "");
+                b.innerText = r;
+                b.onclick = () => { items[curIdx].sel = r; setTimeout(() => moveQuestion(1), 150); };
+                opts.appendChild(b);
+            });
+        }
+
+        function moveQuestion(n) {
+            curIdx = Math.max(0, Math.min(items.length - 1, curIdx + n));
+            renderM();
+        }
+
+        function showMobileResult() {
+            let s = 0; const rpt = document.getElementById("m-report");
+            rpt.innerHTML = "";
+            items.forEach(p => {
+                const ok = p.sel === p.r; if (ok) s++;
+                const badgeClass = ok ? 'correct' : 'incorrect';
+                rpt.innerHTML += `
+                    <div class="report-row">
+                        <div>
+                            <strong>${p.n}</strong> 
+                            <span class="res-badge ${badgeClass}">${ok?'정답':'오답'}</span>
+                        </div>
+                        <div style="opacity:0.8; margin-top:4px;">
+                            ${ok ? `지방: <span class="text-green">${p.r}</span>` : `선택: ${p.sel||'미선택'} ➔ 정답: <span class="text-green">${p.r}</span>`}
+                        </div>
+                    </div>`;
+            });
+            document.getElementById("quiz-ui").style.display = "none";
+            document.getElementById("mobile-result").style.display = "flex";
+            document.getElementById("final-res-title").innerText = `점수: ${s} / 43`;
+        }
+
+        function allowDrop(e) { e.preventDefault(); }
+        function drop(e) {
+            e.preventDefault();
+            const id = e.dataTransfer.getData("text");
+            let target = e.target;
+            if (!target.classList.contains('region')) target = target.closest('.region') || document.getElementById("prefectures-container");
+            if (target) {
+                target.appendChild(document.getElementById(id));
+                target.classList.remove('dragover');
+            }
+        }
+
+        function checkAnswersPC() {
+            let score = 0;
+            document.querySelectorAll(".draggable").forEach(el => {
+                const isCorrect = el.parentElement.id === el.dataset.r;
+                el.style.borderColor = isCorrect ? "var(--correct)" : "var(--incorrect)";
+                el.style.color = isCorrect ? "var(--correct)" : "var(--incorrect)";
+                if (isCorrect) score++;
+                el.draggable = false;
+            });
+            document.getElementById("pc-score").innerText = `${score} / 43`;
+        }
+
+        function resetGame() { init(); }
+
+        window.onload = init;
+        document.addEventListener("dragenter", e => { if (e.target.classList && e.target.classList.contains("region")) e.target.classList.add("dragover"); });
+        document.addEventListener("dragleave", e => { if (e.target.classList && e.target.classList.contains("region")) e.target.classList.remove("dragover"); });
+    </script>
+</body>
+</html>
